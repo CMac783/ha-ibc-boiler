@@ -1,0 +1,127 @@
+"""Tests for the pure helpers (no Home Assistant needed)."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+_MODEL_PATH = (
+    Path(__file__).resolve().parents[1] / "custom_components" / "ibc_boiler" / "model.py"
+)
+_spec = importlib.util.spec_from_file_location("ibc_model", _MODEL_PATH)
+model = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(model)
+
+# Real response from an IBC SL 14-115 G3 (request 19)
+STATUS_RESPONSE = (
+    '{ "rbid": 0, "object_no": 19, "BoilerID": 0, "Status": "Heating", '
+    '"Warnings": "None", "Errors": "None", "MBH": 27, "SupplyT": 170, '
+    '"ReturnT": 157, "TargetT": 173, "StackT": 151, "AirT": -32766, '
+    '"IndoorT": -32766, "OutdoorT": -3, "SecondaryT": -32766, "TankT": 178, '
+    '"InletPressure": 14.600000, "OutletPressure": 0.000000, '
+    '"DeltaPressure": 14.600000, "Servicing": 4, "Cycles": 22, "MajorError": 0, '
+    '"MinorError": 0, "SystemError": 0, "WarnFlags": 0, "Pumps": 4, '
+    '"IsActiveMaster": 0, "OpStatus": 0 }'
+)
+
+
+def test_parse_real_response() -> None:
+    data = model.parse_response(STATUS_RESPONSE)
+    assert data["Status"] == "Heating"
+    assert data["MBH"] == 27
+    assert data["InletPressure"] == pytest.approx(14.6)
+
+
+def test_parse_tolerates_surrounding_junk() -> None:
+    assert model.parse_response('garbage {"a": 1}\r\n\x00')["a"] == 1
+
+
+@pytest.mark.parametrize("text", ["", "<html></html>", "[1, 2]"])
+def test_parse_rejects_non_objects(text: str) -> None:
+    with pytest.raises(ValueError):
+        model.parse_response(text)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(170, 42.5), (157, 39.25), (-3, -0.75), (0, 0.0), (-32766, None), (None, None), ("x", None)],
+)
+def test_decode_temperature(raw, expected) -> None:
+    assert model.decode_temperature(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("mask", "loads"),
+    [(0, []), (1, [1]), (4, [3]), (5, [1, 3]), (15, [1, 2, 3, 4]), (None, []), ("2", [2])],
+)
+def test_active_loads(mask, loads) -> None:
+    assert model.active_loads(mask) == loads
+
+
+def test_gas_rate() -> None:
+    assert model.gas_rate(27) == pytest.approx(27 * 0.001055056)
+    assert model.gas_rate(100, 1.1) == pytest.approx(0.1160562)
+    assert model.gas_rate(0) == 0.0
+    assert model.gas_rate(-5) == 0.0
+    assert model.gas_rate(None) == 0.0
+
+
+def test_split_single_load() -> None:
+    rates = model.split_gas_rate(1.0, [3], [1, 2, 3])
+    assert rates == {"load_1": 0.0, "load_2": 0.0, "load_3": 1.0, "other": 0.0, "total": 1.0}
+
+
+def test_split_two_loads_evenly() -> None:
+    rates = model.split_gas_rate(1.0, [1, 2], [1, 2, 3])
+    assert rates["load_1"] == rates["load_2"] == 0.5
+    assert rates["load_3"] == rates["other"] == 0.0
+
+
+def test_split_unnamed_load_goes_to_other() -> None:
+    rates = model.split_gas_rate(1.0, [4], [1, 2, 3])
+    assert rates["other"] == 1.0
+    assert "load_4" not in rates
+
+
+def test_split_no_load_flagged_goes_to_other() -> None:
+    assert model.split_gas_rate(0.5, [], [1])["other"] == 0.5
+
+
+def test_split_burner_off() -> None:
+    rates = model.split_gas_rate(0.0, [3], [3])
+    assert rates["load_3"] == 0.0
+    assert rates["other"] == 0.0
+
+
+def test_accumulator_left_riemann_sum() -> None:
+    acc = model.GasAccumulator(max_gap=7200)
+    assert acc.update(0, {"total": 1.0}) == {"total": 0.0}
+    # 1 GJ/h held for one hour -> 1 GJ, even though the new reading is 0
+    assert acc.update(3600, {"total": 0.0})["total"] == pytest.approx(1.0)
+    assert acc.update(7200, {"total": 0.0})["total"] == 0.0
+
+
+def test_accumulator_skips_long_gaps() -> None:
+    acc = model.GasAccumulator(max_gap=120)
+    acc.update(0, {"total": 1.0})
+    assert acc.update(600, {"total": 1.0})["total"] == 0.0
+    assert acc.update(610, {"total": 1.0})["total"] == pytest.approx(10 / 3600)
+
+
+def test_accumulator_new_keys() -> None:
+    acc = model.GasAccumulator(max_gap=120)
+    acc.update(0, {"total": 0.0})
+    assert acc.update(10, {"total": 0.0, "load_1": 1.0}) == {"total": 0.0, "load_1": 0.0}
+
+
+def test_realistic_day_of_heating() -> None:
+    """27 MBH for 6 hours of a day, polled every 10 s -> about 0.171 GJ."""
+    acc = model.GasAccumulator(max_gap=120)
+    total = 0.0
+    for second in range(0, 86400 + 1, 10):
+        mbh = 27 if second < 6 * 3600 else 0
+        rates = model.split_gas_rate(model.gas_rate(mbh), [3] if mbh else [], [1, 2, 3])
+        total += acc.update(second, rates)["load_3"]
+    assert total == pytest.approx(27 * 0.001055056 * 6, rel=1e-6)

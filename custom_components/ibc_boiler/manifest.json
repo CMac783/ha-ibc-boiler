@@ -1,0 +1,12 @@
+{
+  "domain": "ibc_boiler",
+  "name": "IBC Boiler",
+  "codeowners": ["@CMac783"],
+  "config_flow": true,
+  "documentation": "https://github.com/CMac783/ha-ibc-boiler",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/CMac783/ha-ibc-boiler/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

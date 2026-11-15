@@ -1,0 +1,172 @@
+blueprint:
+  name: IBC boiler alerts
+  description: >
+    Phone notifications from the IBC Boiler integration: errors (and when they
+    clear), new warnings, low water pressure, and the boiler going offline.
+  domain: automation
+  source_url: https://github.com/CMac783/ha-ibc-boiler/blob/main/blueprints/automation/ibc_boiler/boiler_alerts.yaml
+  input:
+    notify_device:
+      name: Phone
+      description: Device running the Home Assistant Companion app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    problem_sensor:
+      name: Problem sensor
+      default: binary_sensor.ibc_boiler_problem
+      selector:
+        entity:
+          filter:
+            - integration: ibc_boiler
+              domain: binary_sensor
+              device_class: problem
+    errors_sensor:
+      name: Errors sensor
+      default: sensor.ibc_boiler_errors
+      selector:
+        entity:
+          filter:
+            - integration: ibc_boiler
+              domain: sensor
+    warnings_sensor:
+      name: Warnings sensor
+      default: sensor.ibc_boiler_warnings
+      selector:
+        entity:
+          filter:
+            - integration: ibc_boiler
+              domain: sensor
+    status_sensor:
+      name: Status sensor
+      default: sensor.ibc_boiler_status
+      selector:
+        entity:
+          filter:
+            - integration: ibc_boiler
+              domain: sensor
+    pressure_sensor:
+      name: Pressure sensor
+      default: sensor.ibc_boiler_inlet_pressure
+      selector:
+        entity:
+          filter:
+            - integration: ibc_boiler
+              domain: sensor
+              device_class: pressure
+    low_pressure:
+      name: Low pressure threshold
+      description: Alert when pressure stays below this for 5 minutes.
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 40
+          step: 0.5
+          unit_of_measurement: psi
+          mode: box
+    offline_minutes:
+      name: Offline after
+      description: Alert when the boiler has been unreachable this long.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 120
+          unit_of_measurement: min
+          mode: box
+
+mode: queued
+max: 5
+
+variables:
+  errors_sensor: !input errors_sensor
+  status_sensor: !input status_sensor
+  pressure_sensor: !input pressure_sensor
+
+triggers:
+  - trigger: state
+    entity_id: !input problem_sensor
+    to: "on"
+    id: problem
+  - trigger: state
+    entity_id: !input problem_sensor
+    from: "on"
+    to: "off"
+    id: cleared
+  - trigger: state
+    entity_id: !input warnings_sensor
+    id: warning
+  - trigger: numeric_state
+    entity_id: !input pressure_sensor
+    below: !input low_pressure
+    for:
+      minutes: 5
+    id: pressure
+  - trigger: state
+    entity_id: !input status_sensor
+    to: unavailable
+    for:
+      minutes: !input offline_minutes
+    id: offline
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: problem
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "🔥 Boiler error"
+            message: >
+              {{ states(errors_sensor) }}. Status: {{ states(status_sensor) }},
+              pressure {{ states(pressure_sensor) }} psi.
+            data:
+              push:
+                interruption-level: time-sensitive
+              priority: high
+      - conditions:
+          - condition: trigger
+            id: cleared
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "✅ Boiler error cleared"
+            message: "Boiler is back to {{ states(status_sensor) }}."
+      - conditions:
+          - condition: trigger
+            id: warning
+          - condition: template
+            value_template: >
+              {{ trigger.to_state is not none
+                 and trigger.from_state is not none
+                 and trigger.to_state.state not in ['None', 'unknown', 'unavailable']
+                 and trigger.from_state.state not in ['unknown', 'unavailable'] }}
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "⚠️ Boiler warning"
+            message: "{{ trigger.to_state.state }}"
+      - conditions:
+          - condition: trigger
+            id: pressure
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "💧 Boiler pressure low"
+            message: "Pressure is {{ states(pressure_sensor) }} psi."
+      - conditions:
+          - condition: trigger
+            id: offline
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "📡 Boiler offline"
+            message: "Home Assistant can't reach the boiler."

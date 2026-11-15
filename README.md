@@ -1,0 +1,103 @@
+# IBC Boiler for Home Assistant
+
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+
+Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) in Home Assistant, read straight from the boiler's built-in web interface. No cloud, no account, no extra hardware.
+
+It also estimates **natural gas use in GJ**, in total and **split by heating load** (for example forced air vs. domestic hot water vs. in-floor), ready for the Energy dashboard.
+
+> Unofficial. Not affiliated with or endorsed by IBC Technologies. Read-only: it never changes boiler settings.
+
+## Features
+
+- Set up from the UI: **Settings → Devices & services → Add integration → IBC Boiler**
+- Everything grouped under one **IBC Boiler** device, with model and firmware
+- Live status every 10 seconds (adjustable)
+- Gas used in GJ, per load, with a calibration factor to match your gas bill
+- Name your loads in the options; per-load "active" sensors and gas totals use those names
+- Diagnostics download for bug reports
+- Alerts blueprint: errors, warnings, low pressure, boiler offline
+
+## Compatibility
+
+Tested on an **IBC SL 14-115 G3**. It should work with other IBC G3 boilers whose web page shows the IBC status dashboard (the page calls `/cgi-bin/bc2-cgi`). If yours works, or doesn't, please open an issue and attach the integration's diagnostics.
+
+The boiler must be on your LAN. Give it a fixed IP (DHCP reservation on your router). Don't expose it to the internet.
+
+## Installation
+
+### HACS (recommended)
+
+1. HACS → ⋮ → **Custom repositories**
+2. Add `https://github.com/CMac783/ha-ibc-boiler`, category **Integration**
+3. Search for **IBC Boiler**, download it, then restart Home Assistant
+
+### Manual
+
+Copy `custom_components/ibc_boiler` into your Home Assistant `config/custom_components/` folder and restart.
+
+## Setup
+
+1. **Settings → Devices & services → Add integration → IBC Boiler**
+2. Enter the boiler's IP address
+3. Open the integration's **Configure** to name your loads (e.g. Load 1 = Forced air, Load 2 = DHW, Load 3 = In-floor). Leave unused loads blank.
+
+To change the boiler's IP later, use **⋮ → Reconfigure** on the integration. History is kept.
+
+## Entities
+
+| Entity | Notes |
+|---|---|
+| Status | Standby, Heating, Circulating, etc. |
+| Firing rate | Burner rate in MBH (thousand BTU/h) |
+| Supply / return / target temperature | °C (Home Assistant converts to °F if you use imperial) |
+| Stack, outdoor, indoor, air intake, secondary, DHW tank temperature | Only created if that sensor is fitted |
+| Inlet / outlet / delta pressure | psi |
+| Cycles | |
+| Errors, warnings | Text from the boiler, "None" when clear |
+| Major / minor / system error code | Diagnostic |
+| Servicing | Names of the load(s) being heated, or Idle |
+| Burner hours, power-on hours, starts | If your boiler reports them |
+| Burner (binary) | On while heating or igniting |
+| Problem (binary) | On when the boiler reports any error |
+| *{Load}* active (binary) | One per named load |
+| Gas rate | Estimated GJ/h right now |
+| Gas used | Running total in GJ |
+| *{Load}* gas used, Other gas used | Per-load running totals in GJ |
+| Gas calibration | Multiplier for the gas estimate (config) |
+
+## Gas usage
+
+The boiler reports its firing rate in MBH. The integration treats this as the burner's gas **input** rate (1 MBH = 0.001055 GJ/h) and adds it up every poll. When the boiler services more than one load at once, the gas is split evenly. Burner time with no load flagged, or for a load you haven't named, goes to **Other gas used**.
+
+It's an estimate. To make it match your bill:
+
+1. Note your gas meter reading (or a bill period) and **Gas used** at the same time
+2. A week or two later, compare the GJ used on both
+3. Set **Gas calibration** to `meter GJ ÷ Home Assistant GJ`
+
+If you have other gas appliances (stove, dryer, fireplace), take them into account when comparing.
+
+**Energy dashboard:** Settings → Dashboards → Energy → *Add gas source* → **IBC Boiler Gas used**. Add your price per GJ. For a breakdown, add the per-load sensors as individual devices or use them in statistics cards.
+
+## Alerts blueprint
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FCMac783%2Fha-ibc-boiler%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fibc_boiler%2Fboiler_alerts.yaml)
+
+Sends a Companion app notification when the boiler reports an error (time-sensitive) and when it clears, on new warnings, when pressure stays low, and when the boiler goes offline.
+
+## Troubleshooting
+
+- **Can't connect:** open `http://<boiler-ip>/` in a browser on the same network. You should see the IBC status page.
+- **Missing sensors:** temperature inputs with no sensor fitted are skipped. Reload the integration after fitting one.
+- **Reporting an issue:** Settings → Devices & services → IBC Boiler → ⋮ → **Download diagnostics**, and attach the file.
+
+## How it works
+
+The boiler's web page reads JSON from `/cgi-bin/bc2-cgi?json={"object_no":100,"object_request":N,"boiler_no":-1}`. This integration polls request 19 (live status), 11 (model and firmware) and 6 (run-time counters). Temperatures come back as °C × 4, and `-32766` means no sensor.
+
+Thanks to [ericdaugherty/ibc](https://github.com/ericdaugherty/ibc) and the Home Assistant community thread [API for IBC Boilers](https://community.home-assistant.io/t/api-for-ibc-boilers/410326) for documenting the protocol.
+
+## License
+
+MIT

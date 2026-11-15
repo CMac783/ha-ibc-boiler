@@ -1,0 +1,67 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "burner": {
+        "default": "mdi:fire-off",
+        "state": {
+          "on": "mdi:fire"
+        }
+      },
+      "load_active": {
+        "default": "mdi:radiator-off",
+        "state": {
+          "on": "mdi:radiator"
+        }
+      }
+    },
+    "number": {
+      "gas_calibration": {
+        "default": "mdi:tune"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:water-boiler"
+      },
+      "firing_rate": {
+        "default": "mdi:fire"
+      },
+      "cycles": {
+        "default": "mdi:counter"
+      },
+      "starts": {
+        "default": "mdi:counter"
+      },
+      "errors": {
+        "default": "mdi:alert-circle"
+      },
+      "warnings": {
+        "default": "mdi:alert"
+      },
+      "major_error": {
+        "default": "mdi:numeric"
+      },
+      "minor_error": {
+        "default": "mdi:numeric"
+      },
+      "system_error": {
+        "default": "mdi:numeric"
+      },
+      "servicing": {
+        "default": "mdi:radiator"
+      },
+      "gas_rate": {
+        "default": "mdi:meter-gas"
+      },
+      "gas_energy": {
+        "default": "mdi:meter-gas"
+      },
+      "load_gas_energy": {
+        "default": "mdi:meter-gas-outline"
+      },
+      "other_gas_energy": {
+        "default": "mdi:meter-gas-outline"
+      }
+    }
+  }
+}

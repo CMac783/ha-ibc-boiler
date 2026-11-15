@@ -1,0 +1,153 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to your IBC boiler",
+        "description": "Enter the IP address or hostname of an IBC G3 boiler with its built-in web interface on your network.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "For example 192.168.1.112. Give the boiler a fixed IP (DHCP reservation) so it doesn't change."
+        }
+      },
+      "reconfigure": {
+        "title": "Change boiler address",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "The boiler's new IP address or hostname. History is kept."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Couldn't reach the boiler. Check the address and that you can open its web page from a browser on the same network.",
+      "invalid_response": "Something answered at that address, but it doesn't look like an IBC G3 boiler.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This boiler is already set up.",
+      "reconfigure_successful": "Boiler address updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "IBC boiler options",
+        "description": "Name the loads connected to your boiler (for example Forced air, DHW, In-floor). Leave a load blank if it isn't used. Gas used by unnamed loads is counted under Other.",
+        "data": {
+          "scan_interval": "Polling interval",
+          "load_1_name": "Load 1 name",
+          "load_2_name": "Load 2 name",
+          "load_3_name": "Load 3 name",
+          "load_4_name": "Load 4 name"
+        },
+        "data_description": {
+          "scan_interval": "How often to read the boiler. 10 seconds is a good balance; shorter catches brief burner runs for the gas estimate."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "burner": {
+        "name": "Burner"
+      },
+      "load_active": {
+        "name": "{load} active"
+      }
+    },
+    "number": {
+      "gas_calibration": {
+        "name": "Gas calibration"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status"
+      },
+      "firing_rate": {
+        "name": "Firing rate"
+      },
+      "supply_temperature": {
+        "name": "Supply temperature"
+      },
+      "return_temperature": {
+        "name": "Return temperature"
+      },
+      "target_temperature": {
+        "name": "Target temperature"
+      },
+      "stack_temperature": {
+        "name": "Stack temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "indoor_temperature": {
+        "name": "Indoor temperature"
+      },
+      "air_temperature": {
+        "name": "Air intake temperature"
+      },
+      "secondary_temperature": {
+        "name": "Secondary temperature"
+      },
+      "tank_temperature": {
+        "name": "DHW tank temperature"
+      },
+      "inlet_pressure": {
+        "name": "Inlet pressure"
+      },
+      "outlet_pressure": {
+        "name": "Outlet pressure"
+      },
+      "delta_pressure": {
+        "name": "Delta pressure"
+      },
+      "cycles": {
+        "name": "Cycles"
+      },
+      "errors": {
+        "name": "Errors"
+      },
+      "warnings": {
+        "name": "Warnings"
+      },
+      "major_error": {
+        "name": "Major error code"
+      },
+      "minor_error": {
+        "name": "Minor error code"
+      },
+      "system_error": {
+        "name": "System error code"
+      },
+      "burner_hours": {
+        "name": "Burner hours"
+      },
+      "power_on_hours": {
+        "name": "Power-on hours"
+      },
+      "starts": {
+        "name": "Starts"
+      },
+      "servicing": {
+        "name": "Servicing"
+      },
+      "gas_rate": {
+        "name": "Gas rate"
+      },
+      "gas_energy": {
+        "name": "Gas used"
+      },
+      "load_gas_energy": {
+        "name": "{load} gas used"
+      },
+      "other_gas_energy": {
+        "name": "Other gas used"
+      }
+    }
+  }
+}

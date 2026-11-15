@@ -1,0 +1,50 @@
+"""Constants for the IBC Boiler integration."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from .model import LOAD_NUMBERS
+
+DOMAIN = "ibc_boiler"
+MANUFACTURER = "IBC Technologies"
+DEFAULT_TITLE = "IBC Boiler"
+
+CONF_SCAN_INTERVAL = "scan_interval"
+DEFAULT_SCAN_INTERVAL = 10
+MIN_SCAN_INTERVAL = 5
+MAX_SCAN_INTERVAL = 300
+
+# How often to refresh the slower-changing requests (seconds)
+INFO_REFRESH = 6 * 3600
+RUNTIME_REFRESH = 600
+RETRY_REFRESH = 300
+
+# bc2-cgi object_request numbers
+REQ_RUNTIME = 6  # run-time counters (burner hours, starts...)
+REQ_INFO = 11  # model, firmware
+REQ_STATUS = 19  # live status (temperatures, pressures, firing rate, loads)
+
+DEFAULT_GAS_CALIBRATION = 1.0
+
+
+def load_name_key(number: int) -> str:
+    """Return the options key holding the name of a load."""
+    return f"load_{number}_name"
+
+
+DEFAULT_OPTIONS: dict[str, Any] = {
+    CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+    **{load_name_key(n): f"Load {n}" for n in LOAD_NUMBERS},
+}
+
+
+def configured_loads(options: Mapping[str, Any]) -> dict[int, str]:
+    """Return {load number: name} for the loads the user has named."""
+    loads: dict[int, str] = {}
+    for number in LOAD_NUMBERS:
+        name = str(options.get(load_name_key(number)) or "").strip()
+        if name:
+            loads[number] = name
+    return loads
