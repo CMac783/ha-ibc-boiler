@@ -19,18 +19,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: IBCBoilerConfigEntry) ->
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
+    # No update listener: the options flow (OptionsFlowWithReload) and the
+    # reconfigure step reload the entry themselves. Combining a listener with
+    # those reloads is an error from Home Assistant 2026.12.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: IBCBoilerConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-
-async def _async_update_listener(
-    hass: HomeAssistant, entry: IBCBoilerConfigEntry
-) -> None:
-    """Reload when options (load names, polling interval) change."""
-    await hass.config_entries.async_reload(entry.entry_id)

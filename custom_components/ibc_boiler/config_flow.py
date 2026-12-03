@@ -11,7 +11,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
@@ -124,8 +124,8 @@ class IBCBoilerConfigFlow(ConfigFlow, domain=DOMAIN):
         return IBCBoilerOptionsFlow()
 
 
-class IBCBoilerOptionsFlow(OptionsFlow):
-    """Polling interval and load names."""
+class IBCBoilerOptionsFlow(OptionsFlowWithReload):
+    """Polling interval and load names; saving reloads the entry."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
