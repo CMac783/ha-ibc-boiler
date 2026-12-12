@@ -51,10 +51,12 @@
       "init_ahu": {
         "title": "IBC AHU options",
         "data": {
-          "scan_interval": "Polling interval"
+          "scan_interval": "Polling interval",
+          "fan_thermostat": "Thermostat that runs the fan"
         },
         "data_description": {
-          "scan_interval": "How often to read the AHU. 10 seconds is a good balance."
+          "scan_interval": "How often to read the AHU. 10 seconds is a good balance.",
+          "fan_thermostat": "Optional. The AHU only picks up a new fan-only speed when a fan call starts. If this thermostat keeps the fan on all the time, the integration switches its fan to auto for a few seconds after each fan-only speed change, until the AHU stops, then back, so the new speed applies straight away. Only while the AHU is in its fan-only cycle. Leave empty to turn this off."
         }
       }
     }

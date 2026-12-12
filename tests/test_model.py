@@ -299,3 +299,19 @@ def test_ahu_setting_limits_follow_the_other_speeds() -> None:
     assert model.ahu_setting_limits("FanOffDelay", settings) == (0, 600)
     # Before the settings are read: the plain ranges
     assert model.ahu_setting_limits("FanOnlyMin", None) == (0, 100)
+
+
+@pytest.mark.parametrize(
+    ("modes", "current", "expected"),
+    [
+        (["Auto low", "Low"], "Low", "Auto low"),  # Honeywell-style, fan held on
+        (["Auto low", "Low"], "Auto low", None),  # already auto
+        (["auto", "on", "circulate"], "on", "auto"),
+        (["on", "off"], "on", None),  # no auto mode
+        (["Auto", "Auto low", "On"], "On", "Auto"),  # exact auto preferred
+        ([], "on", None),
+        (["auto", "on"], None, None),
+    ],
+)
+def test_thermostat_auto_fan_mode(modes, current, expected) -> None:
+    assert model.thermostat_auto_fan_mode(modes, current) == expected

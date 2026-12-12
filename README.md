@@ -92,6 +92,8 @@ The AHU enforces those orderings itself (it refuses a value that breaks them), s
 
 The integration reads them back every 5 minutes, and right after each change, so a change made on the AHU's own page shows up too. Only these six values are ever sent, and a save the AHU doesn't confirm shows as an error.
 
+**The AHU applies a new fan-only speed only when a fan call starts.** If your thermostat keeps the fan on all the time, a change would otherwise wait for the next heating cycle. To apply it straight away, pick that thermostat under **Configure → Thermostat that runs the fan**. After each fan-only speed change, while the AHU is in its fan-only cycle, the integration switches that thermostat's fan to its auto mode until the AHU stops (about 10 seconds), then back to the mode it was in. It only touches the thermostat's fan mode, and it always puts it back. Leave the option empty to turn this off. Heat and cool speed changes apply at the next heat or cool call.
+
 Each change is written to the AHU's memory, so use them for occasional adjustments (say, a higher fan-only speed for a few hours to refresh the air), not for a loop that changes them every few seconds.
 
 ## Boiler entities

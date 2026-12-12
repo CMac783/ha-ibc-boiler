@@ -17,6 +17,8 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -31,6 +33,7 @@ from .api import (
 )
 from .const import (
     CONF_DEVICE_TYPE,
+    CONF_FAN_THERMOSTAT,
     CONF_SCAN_INTERVAL,
     DEFAULT_AHU_TITLE,
     DEFAULT_OPTIONS,
@@ -156,6 +159,8 @@ class IBCBoilerOptionsFlow(OptionsFlowWithReload):
                 )
             }
             if self._is_ahu:
+                if user_input.get(CONF_FAN_THERMOSTAT):
+                    options[CONF_FAN_THERMOSTAT] = user_input[CONF_FAN_THERMOSTAT]
                 return self.async_create_entry(data=options)
             for number in LOAD_NUMBERS:
                 key = load_name_key(number)
@@ -178,6 +183,12 @@ class IBCBoilerOptionsFlow(OptionsFlowWithReload):
             ),
         }
         if self._is_ahu:
+            fields[
+                vol.Optional(
+                    CONF_FAN_THERMOSTAT,
+                    description={"suggested_value": current.get(CONF_FAN_THERMOSTAT)},
+                )
+            ] = EntitySelector(EntitySelectorConfig(domain="climate"))
             return self.async_show_form(
                 step_id="init_ahu", data_schema=vol.Schema(fields)
             )
@@ -196,5 +207,5 @@ class IBCBoilerOptionsFlow(OptionsFlowWithReload):
     async def async_step_init_ahu(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the AHU options form (polling interval only)."""
+        """Handle the AHU options form (polling interval, fan thermostat)."""
         return await self.async_step_init(user_input)

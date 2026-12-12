@@ -285,3 +285,21 @@ def ahu_save_succeeded(response: Mapping[str, Any], sent: int) -> bool:
     values it stored.
     """
     return response.get("requested") == "save" and as_int(response.get("Success"), -1) == sent
+
+
+def thermostat_auto_fan_mode(fan_modes: Collection[Any], current: Any) -> str | None:
+    """Return the thermostat fan mode to switch to briefly to restart the fan call.
+
+    The AHU only reads its fan-only speed when a fan call starts. A thermostat
+    holding the fan on (fan mode "on", "Low"...) never restarts it, so after a
+    change the fan is put on its auto mode for a moment and then back.
+    Returns None when the fan isn't held on (it's already on an auto mode) or
+    the thermostat has no auto fan mode.
+    """
+    if not isinstance(current, str) or "auto" in current.lower():
+        return None
+    autos = [m for m in fan_modes if isinstance(m, str) and "auto" in m.lower()]
+    if not autos:
+        return None
+    exact = [m for m in autos if m.lower() == "auto"]
+    return exact[0] if exact else autos[0]

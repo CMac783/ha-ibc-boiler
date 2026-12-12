@@ -18,6 +18,9 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from .api import IBCAHUClient, IBCBoilerClient, IBCBoilerError
 from .const import (
     AHU_SETTINGS_REFRESH,
+    CONF_FAN_THERMOSTAT,
+    FAN_RESTART_POLL,
+    FAN_RESTART_TIMEOUT,
     CONF_SCAN_INTERVAL,
     DEFAULT_GAS_CALIBRATION,
     DEFAULT_SCAN_INTERVAL,
@@ -31,9 +34,11 @@ from .model import (
     GasAccumulator,
     active_loads,
     AHU_SETTING_NAMES,
+    ahu_cycle,
     ahu_setting_limits,
     gas_rate,
     split_gas_rate,
+    thermostat_auto_fan_mode,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -149,6 +154,10 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.settings: dict[str, Any] | None = None
         self._settings_due = 0.0
         self._save_lock = asyncio.Lock()
+        # Thermostat whose fan call runs the AHU (optional)
+        self.fan_thermostat: str | None = entry.options.get(CONF_FAN_THERMOSTAT) or None
+        self._fan_restart_task: asyncio.Task[None] | None = None
+        self._fan_restart_again = False
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch the AHU's live status, and its settings every few minutes."""
@@ -170,6 +179,7 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_set_settings(self, values: dict[str, int]) -> None:
         """Save fan settings to the AHU, then read them back."""
         async with self._save_lock:
+            before = dict(self.settings or {})
             for key, value in values.items():
                 low, high = ahu_setting_limits(key, self.settings)
                 if not low <= value <= high:
@@ -198,3 +208,80 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.settings = {**(self.settings or {}), **values}
             self._settings_due = time.monotonic() + AHU_SETTINGS_REFRESH
         self.async_update_listeners()
+        if "FanOnlyMin" in values and values["FanOnlyMin"] != before.get("FanOnlyMin"):
+            self._schedule_fan_restart()
+
+    def _schedule_fan_restart(self) -> None:
+        """Restart the thermostat's fan call so the AHU applies its new speed."""
+        if not self.fan_thermostat:
+            return
+        if self._fan_restart_task is not None and not self._fan_restart_task.done():
+            # A restart is under way: do one more after it, for the newest value.
+            self._fan_restart_again = True
+            return
+        self._fan_restart_task = self.config_entry.async_create_background_task(
+            self.hass, self._async_restart_fan_call(), "ibc_ahu_fan_restart"
+        )
+
+    async def _async_restart_fan_call(self) -> None:
+        for _ in range(3):
+            self._fan_restart_again = False
+            try:
+                await self._async_restart_fan_call_once()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Could not restart the AHU fan call")
+                return
+            if not self._fan_restart_again:
+                break
+        await self.async_request_refresh()
+
+    async def _async_ahu_cycle(self) -> str | None:
+        try:
+            status = await self.client.async_get_status()
+        except IBCBoilerError:
+            return None
+        return ahu_cycle(status.get("Cycle"))
+
+    async def _async_restart_fan_call_once(self) -> None:
+        """Put the thermostat fan on auto until the AHU stops, then back."""
+        entity_id = self.fan_thermostat
+        assert entity_id is not None
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            _LOGGER.warning(
+                "Fan thermostat %s not found; the new fan-only speed applies "
+                "at the next fan call",
+                entity_id,
+            )
+            return
+        current = state.attributes.get("fan_mode")
+        auto = thermostat_auto_fan_mode(state.attributes.get("fan_modes") or [], current)
+        if auto is None:
+            # Fan isn't held on (or no auto mode): it applies at the next fan call.
+            _LOGGER.debug("%s fan mode %s: no fan restart needed", entity_id, current)
+            return
+        if await self._async_ahu_cycle() != "fan":
+            # Heating, cooling or off: the speed applies when the fan call starts.
+            return
+        _LOGGER.debug("Restarting fan call on %s (%s -> %s)", entity_id, current, auto)
+        await self._async_set_fan_mode(entity_id, auto)
+        try:
+            for _ in range(FAN_RESTART_TIMEOUT // FAN_RESTART_POLL):
+                await asyncio.sleep(FAN_RESTART_POLL)
+                if await self._async_ahu_cycle() not in ("fan", None):
+                    break
+            else:
+                _LOGGER.warning(
+                    "AHU kept its fan running after %s was set to %s", entity_id, auto
+                )
+        finally:
+            # Always put the thermostat back, even if this is cancelled.
+            await self._async_set_fan_mode(entity_id, current)
+
+    async def _async_set_fan_mode(self, entity_id: str, fan_mode: str) -> None:
+        await self.hass.services.async_call(
+            "climate",
+            "set_fan_mode",
+            {"entity_id": entity_id, "fan_mode": fan_mode},
+            blocking=True,
+        )

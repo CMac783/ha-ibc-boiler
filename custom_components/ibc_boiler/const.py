@@ -41,6 +41,13 @@ AHU_SETTINGS_OBJECT = "Settings"
 # How often to re-read the AHU's settings (seconds); they rarely change.
 AHU_SETTINGS_REFRESH = 300
 
+# AHU option: the thermostat whose fan call runs the AHU. When set, the fan
+# call is restarted after a fan-only speed change so the AHU applies it.
+CONF_FAN_THERMOSTAT = "fan_thermostat"
+# How long to wait for the AHU to stop when the fan call is dropped (seconds)
+FAN_RESTART_TIMEOUT = 60
+FAN_RESTART_POLL = 3
+
 
 def load_name_key(number: int) -> str:
     """Return the options key holding the name of a load."""
