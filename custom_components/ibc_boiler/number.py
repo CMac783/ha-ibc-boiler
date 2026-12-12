@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import CONF_DEVICE_TYPE, DEFAULT_GAS_CALIBRATION, DEVICE_AHU, DEVICE_BOILER
 from .coordinator import IBCAHUCoordinator, IBCBoilerConfigEntry, IBCBoilerCoordinator
 from .entity import IBCAHUEntity, IBCBoilerEntity
-from .model import AHU_FAN_SETTINGS, as_int
+from .model import ahu_setting_limits, as_int
 
 PARALLEL_UPDATES = 1
 
@@ -103,9 +103,16 @@ class IBCAHUSettingNumber(IBCAHUEntity, NumberEntity):
         """Initialize the number entity."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
-        low, high = AHU_FAN_SETTINGS[description.setting]
-        self._attr_native_min_value = low
-        self._attr_native_max_value = high
+
+    @property
+    def native_min_value(self) -> float:
+        """Lowest value the AHU accepts, given its other fan settings."""
+        return ahu_setting_limits(self.entity_description.setting, self.coordinator.settings)[0]
+
+    @property
+    def native_max_value(self) -> float:
+        """Highest value the AHU accepts, given its other fan settings."""
+        return ahu_setting_limits(self.entity_description.setting, self.coordinator.settings)[1]
 
     @property
     def available(self) -> bool:

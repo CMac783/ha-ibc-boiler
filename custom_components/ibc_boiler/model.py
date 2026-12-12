@@ -215,6 +215,44 @@ AHU_FAN_SETTINGS: dict[str, tuple[int, int]] = {
 }
 
 
+# Ordering rules the AHU enforces between its fan speeds (it answers
+# "Success": 0 to a value that breaks them): stage 2 can't be below stage 1,
+# and the fan-only speed can't be above cooling stage 1. The last one was
+# found on an AHU-800 (fan only 71 % saved, 84 % refused with cool stage 1 at
+# 80 %); the stage rules are from IBC's AHU install guide.
+_AHU_AT_MOST = {
+    "FanOnlyMin": "CoolFanMin1",
+    "HeatFanMin1": "HeatFanMin2",
+    "CoolFanMin1": "CoolFanMin2",
+}
+_AHU_AT_LEAST = {
+    "HeatFanMin2": "HeatFanMin1",
+    "CoolFanMin1": "FanOnlyMin",
+    "CoolFanMin2": "CoolFanMin1",
+}
+
+# Plain names for messages
+AHU_SETTING_NAMES = {
+    "FanOnlyMin": "fan only minimum speed",
+    "HeatFanMin1": "heat stage 1 minimum fan speed",
+    "HeatFanMin2": "heat stage 2 minimum fan speed",
+    "CoolFanMin1": "cool stage 1 minimum fan speed",
+    "CoolFanMin2": "cool stage 2 minimum fan speed",
+    "FanOffDelay": "fan off delay",
+}
+
+
+def ahu_setting_limits(key: str, settings: Mapping[str, Any] | None) -> tuple[int, int]:
+    """Return the (min, max) the AHU will accept for a fan setting right now."""
+    low, high = AHU_FAN_SETTINGS[key]
+    settings = settings or {}
+    if (other := _AHU_AT_MOST.get(key)) and other in settings:
+        high = max(low, min(high, as_int(settings[other], high)))
+    if (other := _AHU_AT_LEAST.get(key)) and other in settings:
+        low = min(high, max(low, as_int(settings[other], low)))
+    return low, high
+
+
 def ahu_save_payload(values: Mapping[str, Any]) -> str:
     """Build the JSON the AHU's own settings page sends to save settings.
 

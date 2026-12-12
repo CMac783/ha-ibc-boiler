@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .api import IBCAHUClient, IBCBoilerClient, IBCBoilerError
 from .const import (
@@ -27,7 +27,14 @@ from .const import (
     RUNTIME_REFRESH,
     configured_loads,
 )
-from .model import GasAccumulator, active_loads, gas_rate, split_gas_rate
+from .model import (
+    GasAccumulator,
+    active_loads,
+    AHU_SETTING_NAMES,
+    ahu_setting_limits,
+    gas_rate,
+    split_gas_rate,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -163,10 +170,26 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_set_settings(self, values: dict[str, int]) -> None:
         """Save fan settings to the AHU, then read them back."""
         async with self._save_lock:
+            for key, value in values.items():
+                low, high = ahu_setting_limits(key, self.settings)
+                if not low <= value <= high:
+                    raise ServiceValidationError(
+                        f"The AHU only accepts {low} to {high} for its "
+                        f"{AHU_SETTING_NAMES.get(key, key)} with its other fan "
+                        f"settings as they are now (asked for {value}). Fan only "
+                        "can't be above cool stage 1, and stage 2 speeds can't be "
+                        "below stage 1."
+                    )
             try:
                 await self.client.async_save_settings(values)
             except IBCBoilerError as err:
-                raise HomeAssistantError(f"Could not change the AHU setting: {err}") from err
+                names = ", ".join(
+                    f"{AHU_SETTING_NAMES.get(k, k)} {v}" for k, v in values.items()
+                )
+                raise HomeAssistantError(
+                    f"The AHU refused {names}: it rejects values outside the "
+                    f"range it allows. ({err})"
+                ) from err
             try:
                 self.settings = await self.client.async_get_settings()
             except IBCBoilerError as err:

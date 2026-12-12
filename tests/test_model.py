@@ -279,3 +279,23 @@ def test_ahu_save_succeeded() -> None:
     assert not model.ahu_save_succeeded(reply, 7)
     assert not model.ahu_save_succeeded({"requested": "read", "Success": 1}, 1)
     assert not model.ahu_save_succeeded({"requested": "save"}, 1)
+
+
+def test_ahu_setting_limits_follow_the_other_speeds() -> None:
+    settings = {
+        "FanOnlyMin": 20,
+        "HeatFanMin1": 40,
+        "HeatFanMin2": 70,
+        "CoolFanMin1": 80,
+        "CoolFanMin2": 100,
+        "FanOffDelay": 45,
+    }
+    # Seen on an AHU-800: fan only 71 saved, 84 refused, cool stage 1 at 80
+    assert model.ahu_setting_limits("FanOnlyMin", settings) == (0, 80)
+    assert model.ahu_setting_limits("HeatFanMin1", settings) == (0, 70)
+    assert model.ahu_setting_limits("HeatFanMin2", settings) == (40, 100)
+    assert model.ahu_setting_limits("CoolFanMin1", settings) == (20, 100)
+    assert model.ahu_setting_limits("CoolFanMin2", settings) == (80, 100)
+    assert model.ahu_setting_limits("FanOffDelay", settings) == (0, 600)
+    # Before the settings are read: the plain ranges
+    assert model.ahu_setting_limits("FanOnlyMin", None) == (0, 100)
