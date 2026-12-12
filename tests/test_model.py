@@ -215,3 +215,67 @@ def test_ahu_model(raw, expected) -> None:
 )
 def test_as_int(raw, expected) -> None:
     assert model.as_int(raw) == expected
+
+
+# --- AHU fan settings -------------------------------------------------------
+
+# What the AHU's Advanced Settings page sent in a save the AHU accepted
+# ("Success": 6), as the browser encoded it.
+AHU_SAVE_QUERY = (
+    "{%20%22object%22:%20%22Settings%22,%20%22request%22:%20%22save%22,"
+    "%20%20%22FanOffDelay%22:%2045,%20%20%22FanOnlyMin%22:%2020,"
+    "%20%20%22HeatFanMin1%22:%2040,%20%20%22HeatFanMin2%22:%2070,"
+    "%20%20%22CoolFanMin1%22:%2080,%20%20%22CoolFanMin2%22:%20100%20}"
+)
+
+
+def test_ahu_save_payload_matches_the_web_page() -> None:
+    from urllib.parse import quote
+
+    payload = model.ahu_save_payload(
+        {
+            "FanOffDelay": 45,
+            "FanOnlyMin": 20,
+            "HeatFanMin1": 40,
+            "HeatFanMin2": 70,
+            "CoolFanMin1": 80,
+            "CoolFanMin2": 100,
+        }
+    )
+    # Same encoding the client uses (api.IBCAHUClient._async_send)
+    assert quote(payload, safe="{}:,") == AHU_SAVE_QUERY
+
+
+def test_ahu_save_payload_single_value() -> None:
+    assert (
+        model.ahu_save_payload({"FanOnlyMin": 35.0})
+        == '{ "object": "Settings", "request": "save",  "FanOnlyMin": 35 }'
+    )
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {},
+        {"HeatTargetT": 40},  # not a fan setting
+        {"FanOnlyMin": 101},
+        {"FanOnlyMin": -1},
+        {"FanOnlyMin": 20.5},
+        {"FanOnlyMin": True},
+        {"FanOffDelay": 601},
+    ],
+)
+def test_ahu_save_payload_rejects(values: dict) -> None:
+    with pytest.raises(ValueError):
+        model.ahu_save_payload(values)
+
+
+def test_ahu_save_succeeded() -> None:
+    reply = model.parse_response(
+        '{\n\t"object":\t"Settings",\n\t"requested":\t"save",\n\t"Success":\t6\n}\n\n'
+    )
+    assert model.ahu_save_succeeded(reply, 6)
+    # A save that only stored some values is a failure
+    assert not model.ahu_save_succeeded(reply, 7)
+    assert not model.ahu_save_succeeded({"requested": "read", "Success": 1}, 1)
+    assert not model.ahu_save_succeeded({"requested": "save"}, 1)

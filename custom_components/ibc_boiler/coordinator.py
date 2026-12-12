@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import timedelta
+import asyncio
 import logging
 import time
 from typing import Any
@@ -12,8 +13,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from homeassistant.exceptions import HomeAssistantError
+
 from .api import IBCAHUClient, IBCBoilerClient, IBCBoilerError
 from .const import (
+    AHU_SETTINGS_REFRESH,
     CONF_SCAN_INTERVAL,
     DEFAULT_GAS_CALIBRATION,
     DEFAULT_SCAN_INTERVAL,
@@ -134,10 +138,40 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=timedelta(seconds=interval),
         )
         self.client = client
+        # The AHU's stored settings (fan speeds...), or None until read
+        self.settings: dict[str, Any] | None = None
+        self._settings_due = 0.0
+        self._save_lock = asyncio.Lock()
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch the AHU's live status."""
+        """Fetch the AHU's live status, and its settings every few minutes."""
         try:
-            return await self.client.async_get_status()
+            status = await self.client.async_get_status()
         except IBCBoilerError as err:
             raise UpdateFailed(str(err)) from err
+
+        now = time.monotonic()
+        if now >= self._settings_due:
+            try:
+                self.settings = await self.client.async_get_settings()
+                self._settings_due = now + AHU_SETTINGS_REFRESH
+            except IBCBoilerError as err:
+                _LOGGER.debug("Could not read AHU settings: %s", err)
+                self._settings_due = now + RETRY_REFRESH
+        return status
+
+    async def async_set_settings(self, values: dict[str, int]) -> None:
+        """Save fan settings to the AHU, then read them back."""
+        async with self._save_lock:
+            try:
+                await self.client.async_save_settings(values)
+            except IBCBoilerError as err:
+                raise HomeAssistantError(f"Could not change the AHU setting: {err}") from err
+            try:
+                self.settings = await self.client.async_get_settings()
+            except IBCBoilerError as err:
+                # Saved, but the read-back failed: show what was sent.
+                _LOGGER.debug("Could not re-read AHU settings: %s", err)
+                self.settings = {**(self.settings or {}), **values}
+            self._settings_due = time.monotonic() + AHU_SETTINGS_REFRESH
+        self.async_update_listeners()

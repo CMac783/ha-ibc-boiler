@@ -37,6 +37,9 @@ DEFAULT_GAS_CALIBRATION = 1.0
 
 # AHU cgi-bin objects
 AHU_STATUS_OBJECT = "StatusFull"
+AHU_SETTINGS_OBJECT = "Settings"
+# How often to re-read the AHU's settings (seconds); they rarely change.
+AHU_SETTINGS_REFRESH = 300
 
 
 def load_name_key(number: int) -> str:

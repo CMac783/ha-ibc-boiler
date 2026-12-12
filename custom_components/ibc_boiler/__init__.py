@@ -15,7 +15,11 @@ BOILER_PLATFORMS: list[Platform] = [
     Platform.NUMBER,
     Platform.SENSOR,
 ]
-AHU_PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+AHU_PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
+    Platform.SENSOR,
+]
 
 
 def _platforms(entry: IBCBoilerConfigEntry) -> list[Platform]:

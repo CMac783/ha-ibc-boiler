@@ -11,6 +11,7 @@ import aiohttp
 from yarl import URL
 
 from .const import (
+    AHU_SETTINGS_OBJECT,
     AHU_STATUS_OBJECT,
     DEVICE_AHU,
     DEVICE_BOILER,
@@ -18,7 +19,7 @@ from .const import (
     REQ_RUNTIME,
     REQ_STATUS,
 )
-from .model import parse_response
+from .model import ahu_save_payload, ahu_save_succeeded, parse_response
 
 
 class IBCBoilerError(Exception):
@@ -122,10 +123,10 @@ class IBCAHUClient:
         """Return the AHU host."""
         return self._host
 
-    async def async_get_object(self, name: str) -> dict[str, Any]:
-        """Read one object (StatusBasic, StatusFull, ...) and return its JSON."""
-        # Sent exactly as the AHU's own web page sends it, spaces included.
-        payload = '{ "object": "%s", "request": "get" }' % name
+    async def _async_send(self, payload: str) -> dict[str, Any]:
+        """Send one JSON command and return the decoded reply."""
+        # Sent exactly as the AHU's own web page sends it, spaces included:
+        # the firmware's parser misreads compact JSON.
         query = quote(payload, safe="{}:,")
         url = URL(f"http://{self._host}/cgi-bin?json={query}", encoded=True)
         try:
@@ -143,6 +144,29 @@ class IBCAHUClient:
             raise IBCBoilerResponseError(
                 f"Unexpected response from AHU at {self._host}: {err}"
             ) from err
+
+    async def async_get_object(self, name: str) -> dict[str, Any]:
+        """Read one object (StatusBasic, StatusFull, Settings...) and return its JSON."""
+        return await self._async_send('{ "object": "%s", "request": "get" }' % name)
+
+    async def async_get_settings(self) -> dict[str, Any]:
+        """Return the AHU's stored settings."""
+        data = await self.async_get_object(AHU_SETTINGS_OBJECT)
+        if "FanOnlyMin" not in data:
+            raise IBCBoilerResponseError("AHU settings are missing the fan speeds")
+        return data
+
+    async def async_save_settings(self, values: dict[str, int]) -> None:
+        """Save fan settings to the AHU. Raises if it didn't store every value."""
+        try:
+            payload = ahu_save_payload(values)
+        except ValueError as err:
+            raise IBCBoilerResponseError(str(err)) from err
+        reply = await self._async_send(payload)
+        if not ahu_save_succeeded(reply, len(values)):
+            raise IBCBoilerResponseError(
+                f"AHU at {self._host} did not save the settings: {reply}"
+            )
 
     async def async_get_status(self) -> dict[str, Any]:
         """Return the AHU's full live status."""

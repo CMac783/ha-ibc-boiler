@@ -83,6 +83,24 @@
     "number": {
       "gas_calibration": {
         "name": "Gas calibration"
+      },
+      "ahu_fan_only_min_speed": {
+        "name": "Fan only minimum speed"
+      },
+      "ahu_heat_fan_min_speed_1": {
+        "name": "Heat stage 1 minimum fan speed"
+      },
+      "ahu_heat_fan_min_speed_2": {
+        "name": "Heat stage 2 minimum fan speed"
+      },
+      "ahu_cool_fan_min_speed_1": {
+        "name": "Cool stage 1 minimum fan speed"
+      },
+      "ahu_cool_fan_min_speed_2": {
+        "name": "Cool stage 2 minimum fan speed"
+      },
+      "ahu_fan_off_delay": {
+        "name": "Fan off delay"
       }
     },
     "sensor": {

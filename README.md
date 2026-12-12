@@ -6,7 +6,7 @@ Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) and 
 
 It also estimates **natural gas use in GJ**, in total and **split by heating load** (for example forced air vs. domestic hot water vs. in-floor), ready for the Energy dashboard.
 
-> Unofficial. Not affiliated with or endorsed by IBC Technologies. Read-only: it never changes boiler or AHU settings.
+> Unofficial. Not affiliated with or endorsed by IBC Technologies. Boilers are read-only. On AHUs it can change the fan speed settings only (see [AHU fan settings](#ahu-fan-settings)); nothing else is ever written.
 
 ![Boiler, AHU and gas dashboard in Home Assistant](docs/dashboard.jpg)
 
@@ -15,6 +15,7 @@ It also estimates **natural gas use in GJ**, in total and **split by heating loa
 - Set up from the UI: **Settings → Devices & services → Add integration → IBC Boiler & AHU**
 - Boilers and AHUs detected automatically, each as its own device with its model
 - Live status every 10 seconds (adjustable)
+- AHU fan speeds adjustable from Home Assistant (minimum speed per mode, fan-off delay)
 - Gas used in GJ, per load, with a calibration factor to match your gas bill
 - Name your loads in the options; per-load "active" sensors and gas totals use those names
 - Diagnostics download for bug reports
@@ -76,6 +77,21 @@ To change a device's IP later, use **⋮ → Reconfigure** on it. History is kep
 
 What the AHU's warning code bits mean isn't documented yet. If you know, please open an issue.
 
+### AHU fan settings
+
+These are the fan settings from the AHU's **Advanced Settings** page, as number entities you can change from Home Assistant, a dashboard or an automation. They're saved in the AHU itself.
+
+| Entity | AHU setting | Range |
+|---|---|---|
+| Fan only minimum speed | Fan Only Min Speed: the speed when the thermostat's fan is on with no heat or cooling call | 0–100 % |
+| Heat stage 1 / stage 2 minimum fan speed | Heat Fan Min Speed Stage 1 / 2 | 0–100 % |
+| Cool stage 1 / stage 2 minimum fan speed | Cool Fan Min Speed Stage 1 / 2 | 0–100 % |
+| Fan off delay | Fan Off Delay | 0–600 s |
+
+The integration reads them back every 5 minutes, and right after each change, so a change made on the AHU's own page shows up too. Only these six values are ever sent, and a save the AHU doesn't confirm shows as an error.
+
+Each change is written to the AHU's memory, so use them for occasional adjustments (say, a higher fan-only speed for a few hours to refresh the air), not for a loop that changes them every few seconds.
+
 ## Boiler entities
 
 | Entity | Notes |
@@ -126,7 +142,7 @@ Sends a Companion app notification when the boiler reports an error (time-sensit
 
 ## How it works
 
-**AHU:** its web page reads JSON from `/cgi-bin?json={ "object": "StatusFull", "request": "get" }`. Temperatures are plain °C, and anything outside −100 to 100 °C (it sends 199) means that sensor isn't connected.
+**AHU:** its web page reads JSON from `/cgi-bin?json={ "object": "StatusFull", "request": "get" }`. Temperatures are plain °C, and anything outside −100 to 100 °C (it sends 199) means that sensor isn't connected. Settings are read with `"object": "Settings", "request": "get"` and saved with `"request": "save"` plus the changed values; the AHU answers with `"Success"` set to the number of values it stored. Its parser is fussy: sent as compact JSON (no spaces) it misreads the first value, so the integration copies the web page's spacing exactly.
 
 **Boiler:** 
 The boiler's web page reads JSON from `/cgi-bin/bc2-cgi?json={"object_no":100,"object_request":N,"boiler_no":-1}`. This integration polls request 19 (live status), 11 (model and firmware) and 6 (run-time counters). Temperatures come back as °C × 4, and `-32766` means no sensor.

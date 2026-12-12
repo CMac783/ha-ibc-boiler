@@ -200,3 +200,50 @@ def as_int(raw: Any, default: int = 0) -> int:
             return int(float(raw))
         except (TypeError, ValueError):
             return default
+
+
+# AHU settings that can be changed from Home Assistant: the fan speeds and the
+# fan-off delay, from the AHU's Advanced Settings page.
+# key -> (min, max). Speeds are percent, the delay is seconds.
+AHU_FAN_SETTINGS: dict[str, tuple[int, int]] = {
+    "FanOnlyMin": (0, 100),
+    "HeatFanMin1": (0, 100),
+    "HeatFanMin2": (0, 100),
+    "CoolFanMin1": (0, 100),
+    "CoolFanMin2": (0, 100),
+    "FanOffDelay": (0, 600),
+}
+
+
+def ahu_save_payload(values: Mapping[str, Any]) -> str:
+    """Build the JSON the AHU's own settings page sends to save settings.
+
+    The AHU firmware has a fussy parser: sent as compact JSON it misreads the
+    first value, so this keeps the page's exact spacing. Only known fan
+    settings are accepted, as whole numbers within their range.
+    """
+    if not values:
+        raise ValueError("Nothing to save")
+    parts: list[str] = []
+    for key, raw in values.items():
+        if key not in AHU_FAN_SETTINGS:
+            raise ValueError(f"{key} is not a writable AHU setting")
+        if isinstance(raw, bool):
+            raise ValueError(f"{key} must be a number")
+        number = float(raw)
+        if number != int(number):
+            raise ValueError(f"{key} must be a whole number")
+        low, high = AHU_FAN_SETTINGS[key]
+        if not low <= number <= high:
+            raise ValueError(f"{key} must be between {low} and {high}")
+        parts.append(f' "{key}": {int(number)}')
+    return '{ "object": "Settings", "request": "save", ' + ", ".join(parts) + " }"
+
+
+def ahu_save_succeeded(response: Mapping[str, Any], sent: int) -> bool:
+    """Return True if the AHU says it saved every value sent.
+
+    The AHU answers {"requested": "save", "Success": n}, n being how many
+    values it stored.
+    """
+    return response.get("requested") == "save" and as_int(response.get("Success"), -1) == sent

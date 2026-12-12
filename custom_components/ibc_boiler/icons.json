@@ -41,6 +41,24 @@
     "number": {
       "gas_calibration": {
         "default": "mdi:tune"
+      },
+      "ahu_fan_only_min_speed": {
+        "default": "mdi:fan"
+      },
+      "ahu_heat_fan_min_speed_1": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "ahu_heat_fan_min_speed_2": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "ahu_cool_fan_min_speed_1": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "ahu_cool_fan_min_speed_2": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "ahu_fan_off_delay": {
+        "default": "mdi:fan-clock"
       }
     },
     "sensor": {
