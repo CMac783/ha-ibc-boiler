@@ -127,7 +127,7 @@ class GasAccumulator:
 
 
 # ---------------------------------------------------------------------------
-# IBC AHU (hydronic fan coil / air handler)
+# IBC AHU (hydronic air handler)
 # ---------------------------------------------------------------------------
 
 # The AHU reports temperatures in plain Celsius. Its web page treats anything

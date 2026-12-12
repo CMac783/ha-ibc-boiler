@@ -103,7 +103,7 @@ class IBCBoilerClient:
 
 
 class IBCAHUClient:
-    """Talk to an IBC AHU (hydronic fan coil) over its local web interface.
+    """Talk to an IBC AHU (hydronic air handler) over its local web interface.
 
     The AHU uses different firmware from the G3 boilers: its page reads
     ``/cgi-bin?json={ "object": "<name>", "request": "get" }``.

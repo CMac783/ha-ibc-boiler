@@ -114,7 +114,7 @@ class IBCBoilerCoordinator(DataUpdateCoordinator[IBCBoilerData]):
 
 
 class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Poll an IBC AHU (hydronic fan coil)."""
+    """Poll an IBC AHU."""
 
     config_entry: IBCBoilerConfigEntry
 

@@ -1,4 +1,4 @@
-"""The IBC Boiler integration (IBC G3 boilers and IBC AHU fan coils)."""
+"""The IBC Boiler integration (IBC G3 boilers and IBC AHUs)."""
 
 from __future__ import annotations
 

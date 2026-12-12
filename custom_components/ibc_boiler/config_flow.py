@@ -1,4 +1,4 @@
-"""Config flow for the IBC Boiler integration (boilers and AHU fan coils)."""
+"""Config flow for the IBC Boiler integration (boilers and AHUs)."""
 
 from __future__ import annotations
 

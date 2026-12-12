@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to your IBC boiler or AHU",
-        "description": "Enter the IP address or hostname of an IBC G3 boiler or IBC AHU (hydronic fan coil) with its built-in web interface on your network. The integration works out which one it is.",
+        "description": "Enter the IP address or hostname of an IBC G3 boiler or IBC AHU (hydronic air handler) with its built-in web interface on your network. The integration works out which one it is.",
         "data": {
           "host": "Host"
         },

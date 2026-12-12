@@ -1,4 +1,4 @@
-"""Entities for IBC AHU (hydronic fan coil) devices.
+"""Entities for IBC AHU (hydronic air handler) devices.
 
 The sensor and binary_sensor platforms call into here for AHU config entries.
 """
@@ -38,14 +38,15 @@ AHU_FAN_CYCLES = frozenset({"heating", "cooling", "fan", "circulate"})
 
 
 def _number(key: str, digits: int = 1) -> Callable[[dict[str, Any]], StateType]:
-    def get(d: dict[str, Any]) -> float | None:
+    def get(d: dict[str, Any]) -> float | int | None:
         value = d.get(key)
         if value is None or isinstance(value, bool):
             return None
         try:
-            return round(float(value), digits)
+            number = float(value)
         except (TypeError, ValueError):
             return None
+        return int(round(number)) if digits == 0 else round(number, digits)
 
     return get
 

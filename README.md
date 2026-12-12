@@ -2,7 +2,7 @@
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 
-Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) and **IBC AHU hydronic fan coils** (AHU800 to AHU2000) in Home Assistant, read straight from each device's built-in web interface. No cloud, no account, no extra hardware.
+Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) and **IBC AHU air handlers** (AHU800 to AHU2000) in Home Assistant, read straight from each device's built-in web interface. No cloud, no account, no extra hardware.
 
 It also estimates **natural gas use in GJ**, in total and **split by heating load** (for example forced air vs. domestic hot water vs. in-floor), ready for the Energy dashboard.
 
@@ -11,7 +11,7 @@ It also estimates **natural gas use in GJ**, in total and **split by heating loa
 ## Features
 
 - Set up from the UI: **Settings → Devices & services → Add integration → IBC Boiler & AHU**
-- Boilers and AHU fan coils detected automatically, each as its own device with its model
+- Boilers and AHUs detected automatically, each as its own device with its model
 - Live status every 10 seconds (adjustable)
 - Gas used in GJ, per load, with a calibration factor to match your gas bill
 - Name your loads in the options; per-load "active" sensors and gas totals use those names
@@ -50,7 +50,7 @@ Add each IBC device separately, with its own IP address. The integration works o
 
 To change a device's IP later, use **⋮ → Reconfigure** on it. History is kept.
 
-### AHU (fan coil)
+### AHU
 
 1. **Settings → Devices & services → Add integration → IBC Boiler & AHU**
 2. Enter the AHU's IP address. It's added as an **IBC AHU** device.

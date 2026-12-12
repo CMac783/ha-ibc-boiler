@@ -33,7 +33,7 @@ class IBCBoilerEntity(CoordinatorEntity[IBCBoilerCoordinator]):
 
 
 class IBCAHUEntity(CoordinatorEntity[IBCAHUCoordinator]):
-    """An entity belonging to an AHU (fan coil) device."""
+    """An entity belonging to an AHU device."""
 
     _attr_has_entity_name = True
 
