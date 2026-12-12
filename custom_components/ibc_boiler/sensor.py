@@ -36,6 +36,9 @@ from .model import OTHER, TOTAL, decode_temperature, load_key
 
 PARALLEL_UPDATES = 0
 
+# Gas totals are reported to the nearest MJ (0.001 GJ)
+GAS_ENERGY_DECIMALS = 3
+
 
 def _raw(key: str) -> Callable[[dict[str, Any]], Any]:
     return lambda d: d.get(key)
@@ -258,8 +261,8 @@ class IBCGasRateSensor(IBCBoilerEntity, SensorEntity):
 
     @property
     def native_value(self) -> float:
-        """Return the gas rate in GJ/h."""
-        return round(self.coordinator.data.gas_rates.get(TOTAL, 0.0), 6)
+        """Return the gas rate in GJ/h (0.0001 GJ/h is about 0.1 MBH)."""
+        return round(self.coordinator.data.gas_rates.get(TOTAL, 0.0), 4)
 
 
 class IBCGasEnergySensor(IBCBoilerEntity, RestoreSensor):
@@ -304,5 +307,11 @@ class IBCGasEnergySensor(IBCBoilerEntity, RestoreSensor):
 
     @property
     def native_value(self) -> float:
-        """Return the total in GJ."""
-        return round(self._total, 6)
+        """Return the total in GJ, to the nearest MJ.
+
+        The total is kept to full precision internally, but reported to
+        0.001 GJ: at 10-second polling a finer state changes on every poll
+        while the burner fires, which fills the recorder database for no
+        useful gain (gas is billed by the GJ).
+        """
+        return round(self._total, GAS_ENERGY_DECIMALS)

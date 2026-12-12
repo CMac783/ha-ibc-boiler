@@ -114,7 +114,7 @@ Each change is written to the AHU's memory, so use them for occasional adjustmen
 | Problem (binary) | On when the boiler reports any error |
 | *{Load}* active (binary) | One per named load |
 | Gas rate | Estimated GJ/h right now |
-| Gas used | Running total in GJ |
+| Gas used | Running total in GJ, reported to the nearest MJ (0.001 GJ) to keep the recorder database small |
 | *{Load}* gas used, Other gas used | Per-load running totals in GJ |
 | Gas calibration | Multiplier for the gas estimate (config) |
 
