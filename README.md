@@ -8,6 +8,8 @@ It also estimates **natural gas use in GJ**, in total and **split by heating loa
 
 > Unofficial. Not affiliated with or endorsed by IBC Technologies. Read-only: it never changes boiler or AHU settings.
 
+![Boiler, AHU and gas dashboard in Home Assistant](docs/dashboard.jpg)
+
 ## Features
 
 - Set up from the UI: **Settings → Devices & services → Add integration → IBC Boiler & AHU**
