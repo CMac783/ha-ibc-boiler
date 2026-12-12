@@ -124,3 +124,79 @@ class GasAccumulator:
         self._last_time = now
         self._last_rates = dict(rates)
         return increments
+
+
+# ---------------------------------------------------------------------------
+# IBC AHU (hydronic fan coil / air handler)
+# ---------------------------------------------------------------------------
+
+# The AHU reports temperatures in plain Celsius. Its web page treats anything
+# outside -100..100 as a disconnected thermistor (it sends 199).
+AHU_TEMP_MIN = -100.0
+AHU_TEMP_MAX = 100.0
+
+AHU_MODELS = ("Undefined", "AHU800", "AHU1200", "AHU1600", "AHU2000")
+AHU_CYCLES = (
+    "startup",
+    "initializing",
+    "standby",
+    "heating",
+    "cooling",
+    "fan",
+    "circulate",
+    "fault",
+)
+AHU_FAULT_CYCLE = "fault"
+
+
+def decode_ahu_temperature(raw: Any) -> float | None:
+    """Return an AHU temperature in Celsius, or None if no sensor is connected."""
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if value < AHU_TEMP_MIN or value > AHU_TEMP_MAX:
+        return None
+    return round(value, 2)
+
+
+def ahu_model(raw: Any) -> str:
+    """Return the AHU model name for its model number."""
+    try:
+        index = int(raw)
+    except (TypeError, ValueError):
+        index = 0
+    if not 0 <= index < len(AHU_MODELS):
+        index = 0
+    return AHU_MODELS[index]
+
+
+def ahu_cycle(raw: Any) -> str | None:
+    """Return the AHU cycle as a key (heating, fan, ...), or None if unknown.
+
+    The AHU's web page shows any out-of-range value as Fault, so do the same.
+    """
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        index = int(raw)
+    except (TypeError, ValueError):
+        return None
+    if not 0 <= index < len(AHU_CYCLES):
+        return AHU_FAULT_CYCLE
+    return AHU_CYCLES[index]
+
+
+def as_int(raw: Any, default: int = 0) -> int:
+    """Return raw as an int, or default if it isn't a number."""
+    if isinstance(raw, bool):
+        return int(raw)
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        try:
+            return int(float(raw))
+        except (TypeError, ValueError):
+            return default

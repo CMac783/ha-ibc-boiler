@@ -10,6 +10,13 @@ from .model import LOAD_NUMBERS
 DOMAIN = "ibc_boiler"
 MANUFACTURER = "IBC Technologies"
 DEFAULT_TITLE = "IBC Boiler"
+DEFAULT_AHU_TITLE = "IBC AHU"
+
+# Which kind of IBC device a config entry is. Entries made before 0.2.0 have
+# no device type and are boilers.
+CONF_DEVICE_TYPE = "device_type"
+DEVICE_BOILER = "boiler"
+DEVICE_AHU = "ahu"
 
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 10
@@ -27,6 +34,9 @@ REQ_INFO = 11  # model, firmware
 REQ_STATUS = 19  # live status (temperatures, pressures, firing rate, loads)
 
 DEFAULT_GAS_CALIBRATION = 1.0
+
+# AHU cgi-bin objects
+AHU_STATUS_OBJECT = "StatusFull"
 
 
 def load_name_key(number: int) -> str:

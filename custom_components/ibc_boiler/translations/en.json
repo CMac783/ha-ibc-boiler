@@ -2,33 +2,34 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to your IBC boiler",
-        "description": "Enter the IP address or hostname of an IBC G3 boiler with its built-in web interface on your network.",
+        "title": "Connect to your IBC boiler or AHU",
+        "description": "Enter the IP address or hostname of an IBC G3 boiler or IBC AHU (hydronic fan coil) with its built-in web interface on your network. The integration works out which one it is.",
         "data": {
           "host": "Host"
         },
         "data_description": {
-          "host": "For example 192.168.1.112. Give the boiler a fixed IP (DHCP reservation) so it doesn't change."
+          "host": "For example 192.168.1.82. Give the device a fixed IP (DHCP reservation) so it doesn't change."
         }
       },
       "reconfigure": {
-        "title": "Change boiler address",
+        "title": "Change device address",
         "data": {
           "host": "Host"
         },
         "data_description": {
-          "host": "The boiler's new IP address or hostname. History is kept."
+          "host": "The device's new IP address or hostname. History is kept."
         }
       }
     },
     "error": {
-      "cannot_connect": "Couldn't reach the boiler. Check the address and that you can open its web page from a browser on the same network.",
-      "invalid_response": "Something answered at that address, but it doesn't look like an IBC G3 boiler.",
-      "unknown": "Unexpected error. Check the Home Assistant log."
+      "cannot_connect": "Couldn't reach the device. Check the address and that you can open its web page from a browser on the same network.",
+      "invalid_response": "Something answered at that address, but it doesn't look like an IBC G3 boiler or IBC AHU.",
+      "unknown": "Unexpected error. Check the Home Assistant log.",
+      "wrong_device": "A different kind of IBC device answers at that address. Set it up as a new device instead."
     },
     "abort": {
-      "already_configured": "This boiler is already set up.",
-      "reconfigure_successful": "Boiler address updated."
+      "already_configured": "This device is already set up.",
+      "reconfigure_successful": "Device address updated."
     }
   },
   "options": {
@@ -46,6 +47,15 @@
         "data_description": {
           "scan_interval": "How often to read the boiler. 10 seconds is a good balance; shorter catches brief burner runs for the gas estimate."
         }
+      },
+      "init_ahu": {
+        "title": "IBC AHU options",
+        "data": {
+          "scan_interval": "Polling interval"
+        },
+        "data_description": {
+          "scan_interval": "How often to read the AHU. 10 seconds is a good balance."
+        }
       }
     }
   },
@@ -56,6 +66,18 @@
       },
       "load_active": {
         "name": "{load} active"
+      },
+      "ahu_heating": {
+        "name": "Heating"
+      },
+      "ahu_fan": {
+        "name": "Fan"
+      },
+      "ahu_pump": {
+        "name": "Pump"
+      },
+      "ahu_freeze_guard": {
+        "name": "Freeze guard"
       }
     },
     "number": {
@@ -147,6 +169,64 @@
       },
       "other_gas_energy": {
         "name": "Other gas used"
+      },
+      "ahu_cycle": {
+        "name": "Cycle",
+        "state": {
+          "startup": "Startup",
+          "initializing": "Initializing",
+          "standby": "Standby",
+          "heating": "Heating",
+          "cooling": "Cooling",
+          "fan": "Fan",
+          "circulate": "Circulate",
+          "fault": "Fault"
+        }
+      },
+      "ahu_water_inlet_temperature": {
+        "name": "Water inlet temperature"
+      },
+      "ahu_water_outlet_temperature": {
+        "name": "Water outlet temperature"
+      },
+      "ahu_air_in_temperature": {
+        "name": "Return air temperature"
+      },
+      "ahu_air_out_temperature": {
+        "name": "Supply air temperature"
+      },
+      "ahu_aux_air_in_temperature": {
+        "name": "Aux air in temperature"
+      },
+      "ahu_outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "ahu_cool_air_temperature": {
+        "name": "Cooling air temperature"
+      },
+      "ahu_ac_coil_temperature": {
+        "name": "AC coil temperature"
+      },
+      "ahu_humidity": {
+        "name": "Humidity"
+      },
+      "ahu_barometer": {
+        "name": "Barometric pressure"
+      },
+      "ahu_fan_speed": {
+        "name": "Fan speed"
+      },
+      "ahu_fan_duty": {
+        "name": "Fan duty"
+      },
+      "ahu_dampers": {
+        "name": "Dampers"
+      },
+      "ahu_faults": {
+        "name": "Fault code"
+      },
+      "ahu_warnings": {
+        "name": "Warning code"
       }
     }
   }

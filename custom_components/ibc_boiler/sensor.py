@@ -24,7 +24,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .coordinator import IBCBoilerConfigEntry, IBCBoilerCoordinator, IBCBoilerData
+from .ahu import ahu_sensor_entities
+from .coordinator import (
+    IBCAHUCoordinator,
+    IBCBoilerConfigEntry,
+    IBCBoilerCoordinator,
+    IBCBoilerData,
+)
 from .entity import IBCBoilerEntity
 from .model import OTHER, TOTAL, decode_temperature, load_key
 
@@ -178,6 +184,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up IBC boiler sensors."""
     coordinator = entry.runtime_data
+    if isinstance(coordinator, IBCAHUCoordinator):
+        async_add_entities(ahu_sensor_entities(coordinator))
+        return
     data = coordinator.data
 
     entities: list[SensorEntity] = [

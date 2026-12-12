@@ -13,7 +13,13 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import IBCBoilerConfigEntry, IBCBoilerCoordinator, IBCBoilerData
+from .ahu import ahu_binary_sensor_entities
+from .coordinator import (
+    IBCAHUCoordinator,
+    IBCBoilerConfigEntry,
+    IBCBoilerCoordinator,
+    IBCBoilerData,
+)
 from .entity import IBCBoilerEntity
 from .model import FIRING_STATUSES
 
@@ -67,6 +73,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up IBC boiler binary sensors."""
     coordinator = entry.runtime_data
+    if isinstance(coordinator, IBCAHUCoordinator):
+        async_add_entities(ahu_binary_sensor_entities(coordinator))
+        return
     entities: list[BinarySensorEntity] = [
         IBCBoilerBinarySensor(coordinator, description) for description in BINARY_SENSORS
     ]

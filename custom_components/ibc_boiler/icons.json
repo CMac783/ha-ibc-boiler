@@ -12,6 +12,30 @@
         "state": {
           "on": "mdi:radiator"
         }
+      },
+      "ahu_heating": {
+        "default": "mdi:radiator-off",
+        "state": {
+          "on": "mdi:radiator"
+        }
+      },
+      "ahu_fan": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan"
+        }
+      },
+      "ahu_pump": {
+        "default": "mdi:pump-off",
+        "state": {
+          "on": "mdi:pump"
+        }
+      },
+      "ahu_freeze_guard": {
+        "default": "mdi:snowflake-off",
+        "state": {
+          "on": "mdi:snowflake-alert"
+        }
       }
     },
     "number": {
@@ -61,6 +85,32 @@
       },
       "other_gas_energy": {
         "default": "mdi:meter-gas-outline"
+      },
+      "ahu_cycle": {
+        "default": "mdi:hvac",
+        "state": {
+          "heating": "mdi:radiator",
+          "cooling": "mdi:snowflake",
+          "fan": "mdi:fan",
+          "circulate": "mdi:sync",
+          "standby": "mdi:power-sleep",
+          "fault": "mdi:alert-circle"
+        }
+      },
+      "ahu_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "ahu_fan_duty": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "ahu_dampers": {
+        "default": "mdi:valve"
+      },
+      "ahu_faults": {
+        "default": "mdi:alert-circle"
+      },
+      "ahu_warnings": {
+        "default": "mdi:alert"
       }
     }
   }

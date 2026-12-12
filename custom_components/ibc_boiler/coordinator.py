@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import IBCBoilerClient, IBCBoilerError
+from .api import IBCAHUClient, IBCBoilerClient, IBCBoilerError
 from .const import (
     CONF_SCAN_INTERVAL,
     DEFAULT_GAS_CALIBRATION,
@@ -40,7 +40,7 @@ class IBCBoilerData:
     gas_increments: dict[str, float] = field(default_factory=dict)
 
 
-type IBCBoilerConfigEntry = ConfigEntry[IBCBoilerCoordinator]
+type IBCBoilerConfigEntry = ConfigEntry[IBCBoilerCoordinator | IBCAHUCoordinator]
 
 
 class IBCBoilerCoordinator(DataUpdateCoordinator[IBCBoilerData]):
@@ -111,3 +111,33 @@ class IBCBoilerCoordinator(DataUpdateCoordinator[IBCBoilerData]):
             gas_rates=rates,
             gas_increments=increments,
         )
+
+
+class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Poll an IBC AHU (hydronic fan coil)."""
+
+    config_entry: IBCBoilerConfigEntry
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: IBCBoilerConfigEntry,
+        client: IBCAHUClient,
+    ) -> None:
+        """Initialize the coordinator."""
+        interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN}_ahu",
+            update_interval=timedelta(seconds=interval),
+        )
+        self.client = client
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Fetch the AHU's live status."""
+        try:
+            return await self.client.async_get_status()
+        except IBCBoilerError as err:
+            raise UpdateFailed(str(err)) from err

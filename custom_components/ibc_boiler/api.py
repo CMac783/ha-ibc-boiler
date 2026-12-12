@@ -1,4 +1,4 @@
-"""Client for the IBC boiler's local bc2-cgi JSON endpoint."""
+"""Clients for the local JSON endpoints of IBC boilers and AHUs."""
 
 from __future__ import annotations
 
@@ -10,7 +10,14 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .const import REQ_INFO, REQ_RUNTIME, REQ_STATUS
+from .const import (
+    AHU_STATUS_OBJECT,
+    DEVICE_AHU,
+    DEVICE_BOILER,
+    REQ_INFO,
+    REQ_RUNTIME,
+    REQ_STATUS,
+)
 from .model import parse_response
 
 
@@ -93,3 +100,78 @@ class IBCBoilerClient:
     async def async_get_runtime(self) -> dict[str, Any]:
         """Return run-time counters."""
         return await self.async_request(REQ_RUNTIME)
+
+
+class IBCAHUClient:
+    """Talk to an IBC AHU (hydronic fan coil) over its local web interface.
+
+    The AHU uses different firmware from the G3 boilers: its page reads
+    ``/cgi-bin?json={ "object": "<name>", "request": "get" }``.
+    """
+
+    def __init__(
+        self, host: str, session: aiohttp.ClientSession, timeout: float = 8.0
+    ) -> None:
+        """Initialize the client."""
+        self._host = normalize_host(host)
+        self._session = session
+        self._timeout = timeout
+
+    @property
+    def host(self) -> str:
+        """Return the AHU host."""
+        return self._host
+
+    async def async_get_object(self, name: str) -> dict[str, Any]:
+        """Read one object (StatusBasic, StatusFull, ...) and return its JSON."""
+        # Sent exactly as the AHU's own web page sends it, spaces included.
+        payload = '{ "object": "%s", "request": "get" }' % name
+        query = quote(payload, safe="{}:,")
+        url = URL(f"http://{self._host}/cgi-bin?json={query}", encoded=True)
+        try:
+            async with asyncio.timeout(self._timeout):
+                async with self._session.get(url) as resp:
+                    resp.raise_for_status()
+                    raw = await resp.read()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise IBCBoilerConnectionError(
+                f"Error talking to AHU at {self._host}: {err}"
+            ) from err
+        try:
+            return parse_response(raw.decode("utf-8", errors="replace"))
+        except ValueError as err:
+            raise IBCBoilerResponseError(
+                f"Unexpected response from AHU at {self._host}: {err}"
+            ) from err
+
+    async def async_get_status(self) -> dict[str, Any]:
+        """Return the AHU's full live status."""
+        data = await self.async_get_object(AHU_STATUS_OBJECT)
+        if "Cycle" not in data:
+            raise IBCBoilerResponseError("AHU status is missing the 'Cycle' field")
+        return data
+
+
+async def async_detect_device(
+    host: str, session: aiohttp.ClientSession
+) -> tuple[str, dict[str, Any]]:
+    """Work out whether an IBC boiler or an IBC AHU answers at this host.
+
+    Returns the device type and its first status reading. Raises
+    IBCBoilerConnectionError if nothing answers, or IBCBoilerResponseError if
+    something answers that is neither.
+    """
+    errors: list[IBCBoilerError] = []
+    try:
+        return DEVICE_BOILER, await IBCBoilerClient(host, session).async_get_status()
+    except IBCBoilerError as err:
+        errors.append(err)
+    try:
+        return DEVICE_AHU, await IBCAHUClient(host, session).async_get_status()
+    except IBCBoilerError as err:
+        errors.append(err)
+    if all(isinstance(err, IBCBoilerConnectionError) for err in errors):
+        raise errors[-1]
+    raise IBCBoilerResponseError(
+        f"{host} answered, but not like an IBC boiler or AHU"
+    )

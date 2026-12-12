@@ -1,17 +1,17 @@
-# IBC Boiler for Home Assistant
+# IBC Boiler & AHU for Home Assistant
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 
-Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) in Home Assistant, read straight from the boiler's built-in web interface. No cloud, no account, no extra hardware.
+Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) and **IBC AHU hydronic fan coils** (AHU800 to AHU2000) in Home Assistant, read straight from each device's built-in web interface. No cloud, no account, no extra hardware.
 
 It also estimates **natural gas use in GJ**, in total and **split by heating load** (for example forced air vs. domestic hot water vs. in-floor), ready for the Energy dashboard.
 
-> Unofficial. Not affiliated with or endorsed by IBC Technologies. Read-only: it never changes boiler settings.
+> Unofficial. Not affiliated with or endorsed by IBC Technologies. Read-only: it never changes boiler or AHU settings.
 
 ## Features
 
-- Set up from the UI: **Settings → Devices & services → Add integration → IBC Boiler**
-- Everything grouped under one **IBC Boiler** device, with model and firmware
+- Set up from the UI: **Settings → Devices & services → Add integration → IBC Boiler & AHU**
+- Boilers and AHU fan coils detected automatically, each as its own device with its model
 - Live status every 10 seconds (adjustable)
 - Gas used in GJ, per load, with a calibration factor to match your gas bill
 - Name your loads in the options; per-load "active" sensors and gas totals use those names
@@ -20,9 +20,11 @@ It also estimates **natural gas use in GJ**, in total and **split by heating loa
 
 ## Compatibility
 
-Tested on an **IBC SL 14-115 G3**. It should work with other IBC G3 boilers whose web page shows the IBC status dashboard (the page calls `/cgi-bin/bc2-cgi`). If yours works, or doesn't, please open an issue and attach the integration's diagnostics.
+**AHU:** tested on an **IBC AHU-800**. Other AHU models (1200, 1600, 2000) use the same web page and should work.
 
-The boiler must be on your LAN. Give it a fixed IP (DHCP reservation on your router). Don't expose it to the internet.
+**Boiler:** tested on an **IBC SL 14-115 G3**. It should work with other IBC G3 boilers whose web page shows the IBC status dashboard (the page calls `/cgi-bin/bc2-cgi`). If yours works, or doesn't, please open an issue and attach the integration's diagnostics.
+
+Each device must be on your LAN. Give it a fixed IP (DHCP reservation on your router). Don't expose it to the internet.
 
 ## Installation
 
@@ -38,13 +40,41 @@ Copy `custom_components/ibc_boiler` into your Home Assistant `config/custom_comp
 
 ## Setup
 
-1. **Settings → Devices & services → Add integration → IBC Boiler**
+Add each IBC device separately, with its own IP address. The integration works out whether the address is a boiler or an AHU.
+
+### Boiler
+
+1. **Settings → Devices & services → Add integration → IBC Boiler & AHU**
 2. Enter the boiler's IP address
 3. Open the integration's **Configure** to name your loads (e.g. Load 1 = Forced air, Load 2 = DHW, Load 3 = In-floor). Leave unused loads blank.
 
-To change the boiler's IP later, use **⋮ → Reconfigure** on the integration. History is kept.
+To change a device's IP later, use **⋮ → Reconfigure** on it. History is kept.
 
-## Entities
+### AHU (fan coil)
+
+1. **Settings → Devices & services → Add integration → IBC Boiler & AHU**
+2. Enter the AHU's IP address. It's added as an **IBC AHU** device.
+3. **Configure** sets the polling interval (default 10 seconds).
+
+## AHU entities
+
+| Entity | Notes |
+|---|---|
+| Cycle | Startup, Initializing, Standby, Heating, Cooling, Fan, Circulate or Fault |
+| Water inlet / outlet temperature | Hydronic coil water in and out, °C |
+| Return air / supply air temperature | Air into and out of the unit, °C |
+| Aux air in, outdoor, cooling air, AC coil temperature | Only created if that sensor is connected |
+| Humidity | % |
+| Barometric pressure | hPa |
+| Fan speed, fan duty | RPM and % |
+| Heating, fan, pump (binary) | On while running |
+| Freeze guard (binary) | On while freeze protection is active |
+| Problem (binary) | On when the AHU reports a fault |
+| Dampers, fault code, warning code | Diagnostic: raw values from the AHU |
+
+What the AHU's warning code bits mean isn't documented yet. If you know, please open an issue.
+
+## Boiler entities
 
 | Entity | Notes |
 |---|---|
@@ -94,6 +124,9 @@ Sends a Companion app notification when the boiler reports an error (time-sensit
 
 ## How it works
 
+**AHU:** its web page reads JSON from `/cgi-bin?json={ "object": "StatusFull", "request": "get" }`. Temperatures are plain °C, and anything outside −100 to 100 °C (it sends 199) means that sensor isn't connected.
+
+**Boiler:** 
 The boiler's web page reads JSON from `/cgi-bin/bc2-cgi?json={"object_no":100,"object_request":N,"boiler_no":-1}`. This integration polls request 19 (live status), 11 (model and firmware) and 6 (run-time counters). Temperatures come back as °C × 4, and `-32766` means no sensor.
 
 Thanks to [ericdaugherty/ibc](https://github.com/ericdaugherty/ibc) and the Home Assistant community thread [API for IBC Boilers](https://community.home-assistant.io/t/api-for-ibc-boilers/410326) for documenting the protocol.

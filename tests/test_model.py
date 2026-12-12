@@ -125,3 +125,93 @@ def test_realistic_day_of_heating() -> None:
         rates = model.split_gas_rate(model.gas_rate(mbh), [3] if mbh else [], [1, 2, 3])
         total += acc.update(second, rates)["load_3"]
     assert total == pytest.approx(27 * 0.001055056 * 6, rel=1e-6)
+
+
+# ---------------------------------------------------------------------------
+# IBC AHU
+# ---------------------------------------------------------------------------
+
+# Real StatusFull response from an IBC AHU-800 (note the duplicated AuxAirInT key)
+AHU_RESPONSE = """{
+\t"object":\t"StatusFull",
+\t"requested":\t"read",
+\t"Dampers":\t1,
+\t"PumpOn":\t0,
+\t"AuxAirInT":\t199,
+\t"Humidity":\t51,
+\t"FanDuty":\t20,
+\t"FanRPM":\t421,
+\t"CoolAirT":\t199,
+\t"AC_CoilT":\t199,
+\t"Barometer":\t930.3400268554688,
+\t"FreezeGuard":\t0,
+\t"Cycle":\t5,
+\t"InletT":\t17.820556640625,
+\t"OutletT":\t18.059051513671876,
+\t"AirInT":\t17.552108764648438,
+\t"AuxAirInT":\t199,
+\t"AirOutT":\t17.224517822265624,
+\t"OutdoorT":\t199,
+\t"Model":\t1,
+\t"SiteID":\t"",
+\t"Faults":\t0,
+\t"Warnings":\t48
+}"""
+
+
+def test_parse_real_ahu_response() -> None:
+    data = model.parse_response(AHU_RESPONSE)
+    assert data["Cycle"] == 5
+    assert data["FanRPM"] == 421
+    assert data["AuxAirInT"] == 199
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (17.820556640625, 17.82),
+        (199, None),
+        (-101, None),
+        (100, 100.0),
+        (-100, -100.0),
+        (0, 0.0),
+        (None, None),
+        ("abc", None),
+        (True, None),
+    ],
+)
+def test_decode_ahu_temperature(raw, expected) -> None:
+    assert model.decode_ahu_temperature(raw) == expected
+
+
+def test_real_ahu_temperatures() -> None:
+    data = model.parse_response(AHU_RESPONSE)
+    assert model.decode_ahu_temperature(data["InletT"]) == 17.82
+    assert model.decode_ahu_temperature(data["AirOutT"]) == 17.22
+    # Not connected on this unit
+    for key in ("OutdoorT", "AuxAirInT", "CoolAirT", "AC_CoilT"):
+        assert model.decode_ahu_temperature(data[key]) is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(0, "startup"), (2, "standby"), (3, "heating"), (5, "fan"), (7, "fault"),
+     (8, "fault"), (-1, "fault"), (None, None), ("x", None)],
+)
+def test_ahu_cycle(raw, expected) -> None:
+    assert model.ahu_cycle(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(1, "AHU800"), (4, "AHU2000"), (0, "Undefined"), (9, "Undefined"), (None, "Undefined")],
+)
+def test_ahu_model(raw, expected) -> None:
+    assert model.ahu_model(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"), [(48, 48), ("3", 3), ("2.0", 2), (None, 0), (True, 1), ("x", 0)]
+)
+def test_as_int(raw, expected) -> None:
+    assert model.as_int(raw) == expected
