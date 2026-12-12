@@ -303,3 +303,10 @@ def thermostat_auto_fan_mode(fan_modes: Collection[Any], current: Any) -> str | 
         return None
     exact = [m for m in autos if m.lower() == "auto"]
     return exact[0] if exact else autos[0]
+
+
+def ahu_fan_stopped(status: Mapping[str, Any]) -> bool:
+    """True when the AHU's fan has stopped (standby, or no duty and no RPM)."""
+    if ahu_cycle(status.get("Cycle")) == "standby":
+        return True
+    return as_int(status.get("FanDuty"), -1) == 0 and as_int(status.get("FanRPM"), -1) == 0

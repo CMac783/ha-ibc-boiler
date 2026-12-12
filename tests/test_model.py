@@ -315,3 +315,12 @@ def test_ahu_setting_limits_follow_the_other_speeds() -> None:
 )
 def test_thermostat_auto_fan_mode(modes, current, expected) -> None:
     assert model.thermostat_auto_fan_mode(modes, current) == expected
+
+
+def test_ahu_fan_stopped() -> None:
+    assert model.ahu_fan_stopped({"Cycle": 2, "FanDuty": 0, "FanRPM": 0})  # standby
+    assert not model.ahu_fan_stopped({"Cycle": 5, "FanDuty": 20, "FanRPM": 425})  # fan
+    # Between cycles with the fan still turning: not stopped
+    assert not model.ahu_fan_stopped({"Cycle": 6, "FanDuty": 20, "FanRPM": 400})
+    assert model.ahu_fan_stopped({"Cycle": 6, "FanDuty": 0, "FanRPM": 0})
+    assert not model.ahu_fan_stopped({})

@@ -35,6 +35,7 @@ from .model import (
     active_loads,
     AHU_SETTING_NAMES,
     ahu_cycle,
+    ahu_fan_stopped,
     ahu_setting_limits,
     gas_rate,
     split_gas_rate,
@@ -242,6 +243,14 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return None
         return ahu_cycle(status.get("Cycle"))
 
+    async def _async_ahu_fan_stopped(self) -> bool:
+        """True once the AHU has dropped the fan call and its fan has stopped."""
+        try:
+            status = await self.client.async_get_status()
+        except IBCBoilerError:
+            return False
+        return ahu_fan_stopped(status)
+
     async def _async_restart_fan_call_once(self) -> None:
         """Put the thermostat fan on auto until the AHU stops, then back."""
         entity_id = self.fan_thermostat
@@ -268,7 +277,9 @@ class IBCAHUCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             for _ in range(FAN_RESTART_TIMEOUT // FAN_RESTART_POLL):
                 await asyncio.sleep(FAN_RESTART_POLL)
-                if await self._async_ahu_cycle() not in ("fan", None):
+                # Wait for the fan to really stop: on the way down the AHU can
+                # report other cycles for a moment while the fan still runs.
+                if await self._async_ahu_fan_stopped():
                     break
             else:
                 _LOGGER.warning(
