@@ -83,12 +83,12 @@ These are the fan settings from the AHU's **Advanced Settings** page, as number 
 
 | Entity | AHU setting | Range |
 |---|---|---|
-| Fan only minimum speed | Fan Only Min Speed: the speed when the thermostat's fan is on with no heat or cooling call | 0 % up to the cool stage 1 speed |
-| Heat stage 1 / stage 2 minimum fan speed | Heat Fan Min Speed Stage 1 / 2 | 0–100 %, stage 2 at least stage 1 |
-| Cool stage 1 / stage 2 minimum fan speed | Cool Fan Min Speed Stage 1 / 2 | 0–100 %, stage 1 at least the fan only speed, stage 2 at least stage 1 |
+| Fan only minimum speed | Fan Only Min Speed: the speed when the thermostat's fan is on with no heat or cooling call | 15 % up to the cool stage 1 speed |
+| Heat stage 1 / stage 2 minimum fan speed | Heat Fan Min Speed Stage 1 / 2 | 15–100 %, stage 2 at least stage 1 |
+| Cool stage 1 / stage 2 minimum fan speed | Cool Fan Min Speed Stage 1 / 2 | 15–100 %, stage 1 at least the fan only speed, stage 2 at least stage 1 |
 | Fan off delay | Fan Off Delay | 0–600 s |
 
-The AHU enforces those orderings itself (it refuses a value that breaks them), so each slider's range follows the other settings.
+The AHU refuses any speed below 15 % (its lowest airflow), and enforces those orderings itself (it refuses a value that breaks them), so each slider's range follows the other settings.
 
 The integration reads them back every 5 minutes, and right after each change, so a change made on the AHU's own page shows up too. Only these six values are ever sent, and a save the AHU doesn't confirm shows as an error.
 

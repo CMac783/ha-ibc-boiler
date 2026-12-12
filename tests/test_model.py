@@ -260,6 +260,7 @@ def test_ahu_save_payload_single_value() -> None:
         {"HeatTargetT": 40},  # not a fan setting
         {"FanOnlyMin": 101},
         {"FanOnlyMin": -1},
+        {"FanOnlyMin": 14},  # AHU refuses speeds below 15 %
         {"FanOnlyMin": 20.5},
         {"FanOnlyMin": True},
         {"FanOffDelay": 601},
@@ -291,14 +292,14 @@ def test_ahu_setting_limits_follow_the_other_speeds() -> None:
         "FanOffDelay": 45,
     }
     # Seen on an AHU-800: fan only 71 saved, 84 refused, cool stage 1 at 80
-    assert model.ahu_setting_limits("FanOnlyMin", settings) == (0, 80)
-    assert model.ahu_setting_limits("HeatFanMin1", settings) == (0, 70)
+    assert model.ahu_setting_limits("FanOnlyMin", settings) == (15, 80)
+    assert model.ahu_setting_limits("HeatFanMin1", settings) == (15, 70)
     assert model.ahu_setting_limits("HeatFanMin2", settings) == (40, 100)
     assert model.ahu_setting_limits("CoolFanMin1", settings) == (20, 100)
     assert model.ahu_setting_limits("CoolFanMin2", settings) == (80, 100)
     assert model.ahu_setting_limits("FanOffDelay", settings) == (0, 600)
     # Before the settings are read: the plain ranges
-    assert model.ahu_setting_limits("FanOnlyMin", None) == (0, 100)
+    assert model.ahu_setting_limits("FanOnlyMin", None) == (15, 100)
 
 
 @pytest.mark.parametrize(

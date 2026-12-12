@@ -205,12 +205,15 @@ def as_int(raw: Any, default: int = 0) -> int:
 # AHU settings that can be changed from Home Assistant: the fan speeds and the
 # fan-off delay, from the AHU's Advanced Settings page.
 # key -> (min, max). Speeds are percent, the delay is seconds.
+# The AHU refuses speeds below 15 % (seen on an AHU-800: 14 % refused, 15 %
+# saved), which matches IBC's install guide: 150 of the AHU-800's 1000 CFM.
+AHU_MIN_FAN_SPEED = 15
 AHU_FAN_SETTINGS: dict[str, tuple[int, int]] = {
-    "FanOnlyMin": (0, 100),
-    "HeatFanMin1": (0, 100),
-    "HeatFanMin2": (0, 100),
-    "CoolFanMin1": (0, 100),
-    "CoolFanMin2": (0, 100),
+    "FanOnlyMin": (AHU_MIN_FAN_SPEED, 100),
+    "HeatFanMin1": (AHU_MIN_FAN_SPEED, 100),
+    "HeatFanMin2": (AHU_MIN_FAN_SPEED, 100),
+    "CoolFanMin1": (AHU_MIN_FAN_SPEED, 100),
+    "CoolFanMin2": (AHU_MIN_FAN_SPEED, 100),
     "FanOffDelay": (0, 600),
 }
 
