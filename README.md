@@ -1,6 +1,6 @@
 # IBC Boiler & AHU for Home Assistant
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 
 Local monitoring of **IBC Technologies G3 boilers** (SL series and similar) and **IBC AHU air handlers** (AHU800 to AHU2000) in Home Assistant, read straight from each device's built-in web interface. No cloud, no account, no extra hardware.
 
@@ -33,9 +33,19 @@ Each device must be on your LAN. Give it a fixed IP (DHCP reservation on your ro
 
 ### HACS (recommended)
 
+1. Open HACS (**Settings → Marketplace** on Home Assistant 2026.11 and later)
+2. Search for **IBC Boiler & AHU** and download it
+3. Restart Home Assistant
+
+Or click: [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=CMac783&repository=ha-ibc-boiler&category=integration)
+
+#### If it doesn't show up in the search
+
+Your HACS may not have refreshed its list yet. Add it as a custom repository instead:
+
 1. HACS → ⋮ → **Custom repositories**
 2. Add `https://github.com/CMac783/ha-ibc-boiler`, category **Integration**
-3. Search for **IBC Boiler**, download it, then restart Home Assistant
+3. Search for **IBC Boiler & AHU**, download it, then restart Home Assistant
 
 ### Manual
 
